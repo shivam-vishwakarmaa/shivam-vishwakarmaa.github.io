@@ -26,6 +26,7 @@ By default it uses FormSubmit: **the very first message you send makes FormSubmi
 To keep your address out of the page, get a free key at web3forms.com and paste it into `contact.form.accessKey`.
 
 ## Keeping the LeetCode graph up to date
+damn cool
 
 `.github/workflows/deploy.yml` rebuilds and redeploys the site to GitHub Pages every 6 hours (and on every push to `main`),
 and every build downloads your latest graph first. One-time setup: push this folder to a GitHub repo, then in the repo go to
