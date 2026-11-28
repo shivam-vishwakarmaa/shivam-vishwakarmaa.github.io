@@ -8,8 +8,11 @@ import { renderBust, CELL_W } from "./bust.js";
 import { createPhotoRenderer } from "./photo.js";
 
 const FPS = 30;
-const drawerCache = new Map(); // preparing a picture is slow, so do it once per session
+const drawerCache = new Map();
+const MAX_SWING_RAD = Math.PI / 4; // 45 degrees left/right
+const SWING_SPEED = 0.8;
 
+// preparing a picture is slow, so do it once per session
 async function buildScene(face, reducedMotion) {
   const { createScene } = await import("./scene.js");
   return createScene(
@@ -22,41 +25,53 @@ async function buildPhoto(face, reducedMotion) {
   const { columns: cols, rows } = face;
   const photoUrl = new URL(face.photo.replace(/^\/+/, ""), document.baseURI).href;
   const photo = await createPhotoRenderer(photoUrl, {
-    cols, rows, cutoff: face.photoCutoff, invert: face.photoInvert,
-    landmarks: face.photoLandmarks, centerX: face.photoCenterX,
+    cols,
+    rows,
+    cutoff: face.photoCutoff,
+    invert: face.photoInvert,
+    landmarks: face.photoLandmarks,
+    centerX: face.photoCenterX,
   });
-  const radiansPerSecond = (Math.PI * 2) / face.spinSecondsPerTurn;
-  const swing = (face.photoSwingDegrees * Math.PI) / 180;
+
   return {
-    cols, rows,
+    cols,
+    rows,
     draw: (t) => {
       if (reducedMotion) return photo.render(0);
-      return photo.render(face.photoRotation === "swing" ? swing * Math.sin(t * 0.8) : t * radiansPerSecond);
+      return photo.render(MAX_SWING_RAD * Math.sin(t * SWING_SPEED));
     },
   };
 }
 
 function buildBust(face, reducedMotion) {
   const { columns: cols, rows } = face;
-  const radiansPerSecond = (Math.PI * 2) / face.spinSecondsPerTurn;
-  return { cols, rows, draw: (t) => renderBust(cols, rows, reducedMotion ? 0.35 : t * radiansPerSecond) };
+  return {
+    cols,
+    rows,
+    draw: (t) =>
+      renderBust(cols, rows, reducedMotion ? 0.35 : MAX_SWING_RAD * Math.sin(t * SWING_SPEED)),
+  };
 }
 
 async function getDrawer(face, reducedMotion) {
   const key = `${face.mode}|${reducedMotion}`;
   if (drawerCache.has(key)) return drawerCache.get(key);
-
   let drawer = null;
   if (face.mode === "scene" && face.scene) {
-    try { drawer = await buildScene(face, reducedMotion); }
-    catch (err) { console.warn(`${err.message}. Falling back to the portrait.`); }
+    try {
+      drawer = await buildScene(face, reducedMotion);
+    } catch (err) {
+      console.warn(`${err.message}. Falling back to the portrait.`);
+    }
   }
   if (!drawer && (face.mode === "scene" || face.mode === "photo")) {
-    try { drawer = await buildPhoto(face, reducedMotion); }
-    catch (err) { console.warn(`${err.message}. Falling back to the placeholder face.`); }
+    try {
+      drawer = await buildPhoto(face, reducedMotion);
+    } catch (err) {
+      console.warn(`${err.message}. Falling back to the placeholder face.`);
+    }
   }
   if (!drawer) drawer = buildBust(face, reducedMotion);
-
   drawerCache.set(key, drawer);
   return drawer;
 }
