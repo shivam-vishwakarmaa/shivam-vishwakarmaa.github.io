@@ -38,7 +38,7 @@ export default {
     lines: [
       "Hello there! My name is *Shivam*.",
       "I'm a backend and AI developer, studying IT at VIT Pune.",
-      "I build distributed systems, design APIs, and integrate AI.",
+      "I build systems, design APIs, and integrate AI.",
       "For me, it's all about building systems that are fast and useful.",
     ],
     typingSpeedMs: 28, // delay per character
